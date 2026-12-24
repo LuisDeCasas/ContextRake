@@ -29,8 +29,8 @@ export function search(p, query, limit = 5) {
     let section = heading
     for (const line of body.split('\n')) {
       if (/^#{1,6} /.test(line)) section = line.replace(/^#+ /, '')
-      else if (line.trim() && score([line]) > best) {
-        best = score([line])
+      else if (line.trim() && score([section, line]) > best) {
+        best = score([section, line])
         excerpt = line.trim()
         heading = section
       }

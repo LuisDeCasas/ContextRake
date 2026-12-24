@@ -24,21 +24,26 @@ export function local(root, relative) {
 
 export function project(dir) {
   const root = fs.realpathSync(dir)
-  if (git(root, 'rev-parse', '--show-toplevel').trim() !== root)
+  if (fs.realpathSync(git(root, 'rev-parse', '--show-toplevel').trim()) !== root)
     throw Error('Use the Git repository root')
   const file = local(root, 'contextrake.config.json')
   const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}
-  const { service = path.basename(root), output = 'docs/context', include = ['.'],
+  const { service = path.basename(root).replace(/[^\w.-]+/g, '-'), output = 'docs/context', include = ['.'],
     exclude = [], maxBytes = 1048576 } = config
   if (typeof service !== 'string' || !/^[\w.-]+$/.test(service) ||
       !Number.isSafeInteger(maxBytes) || maxBytes < 1 || !Array.isArray(include) ||
       !Array.isArray(exclude) || !include.length) throw Error('Invalid ContextRake configuration. Set a simple service ID.')
-  for (const p of [...include, ...exclude]) if (p !== '.') local(root, p)
+  for (const p of include) if (p !== '.') local(root, p)
+  for (const p of exclude) {
+    if (typeof p !== 'string' || (p !== '.' && p.split('/').some(part =>
+      !part || part === '.' || part === '..' || /[\\:\x00-\x1f]/.test(part) || /^\.git$/i.test(part))))
+      throw Error('Unsafe repository path: ' + p)
+  }
   return { root, service, output, dir: local(root, output), include, exclude, maxBytes }
 }
 
 const ignored = /(^|\/)(node_modules|vendor|build|dist|target|coverage|\.next|\.venv|__pycache__|\.github\/(agents|skills))\//i
-const sensitive = /(^|\/)(\.env[^/]*|\.npmrc|\.netrc|id_(rsa|ed25519)|[^/]*(secret|credential)[^/]*|[^/]*\.(pem|key|p12|pfx|jks))$/i
+const sensitive = /(^|\/)(\.env[^/]*|\.npmrc|\.netrc|id_(rsa|ed25519|ecdsa|dsa)(?:_sk)?|[^/]*(secret|credential)[^/]*|[^/]*\.(pem|key|p12|pfx|jks))$/i
 const under = (file, prefix) => prefix === '.' || file === prefix || file.startsWith(prefix + '/')
 
 export function scan({ root, include, exclude, output, maxBytes }) {
@@ -47,8 +52,13 @@ export function scan({ root, include, exclude, output, maxBytes }) {
     if (!file || !include.some(p => under(file, p)) || exclude.some(p => under(file, p)) ||
         under(file, output) || ignored.test(file) || sensitive.test(file) ||
         file === '.github/workflows/context-check.yml' || file === 'contextrake.config.json') continue
-    if (fs.lstatSync(path.join(root, file), { throwIfNoEntry: false })?.isSymbolicLink()) continue
-    const name = local(root, file)
+    let name
+    try {
+      name = local(root, file)
+    } catch (error) {
+      if (/^(Unsafe repository path|Symlink not allowed): /.test(error.message)) continue
+      throw error
+    }
     const stat = fs.statSync(name, { throwIfNoEntry: false })
     if (!stat?.isFile() || stat.size > maxBytes) continue
     const bytes = fs.readFileSync(name)
