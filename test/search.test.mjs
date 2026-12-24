@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { fixture } from './helpers.mjs'
 import { search } from '../src/search.mjs'
-import { writeIndex } from '../src/index.mjs'
+import { loadIndex, writeIndex } from '../src/index.mjs'
 
 test('finds the exception by alias and cites the section', t => {
   const { run } = fixture(t)
@@ -23,4 +23,26 @@ test('exact symbols outrank body mentions and results are bounded', t => {
   assert.equal(hits.length, 1)
   assert.equal(hits[0].id, 'payment-validation')
   assert.throws(() => search(p, 'canPay', -1))
+})
+
+for (const fence of ['```', '~~~']) {
+  test('indexes and cites real headings around ' + fence + ' code', t => {
+    const { p, topic } = fixture(t)
+    fs.appendFileSync(topic, [
+      '', '## Deployment', '  ' + fence + 'sh', '# cleanup', 'echo staging',
+      fence + '  ', '## Verification', 'Confirm rollout.'
+    ].join('\n'))
+    writeIndex(p)
+    assert.deepEqual(loadIndex(p).documents[0].headings.slice(3), ['Deployment', 'Verification'])
+    assert.equal(search(p, 'cleanup')[0].heading, 'Deployment')
+    assert.equal(search(p, 'staging')[0].heading, 'Deployment')
+    assert.equal(search(p, 'rollout')[0].heading, 'Verification')
+  })
+}
+
+test('a shorter or mismatched fence cannot expose a fake heading', t => {
+  const { p, topic } = fixture(t)
+  const metadata = fs.readFileSync(topic, 'utf8').split('# Payment validation')[0]
+  fs.writeFileSync(topic, metadata + '~~~~sh\n~~~\n```\n# cleanup\n~~~~~\n')
+  assert.throws(() => writeIndex(p), /Missing Markdown heading/)
 })

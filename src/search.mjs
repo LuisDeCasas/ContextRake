@@ -11,7 +11,7 @@ export function search(p, query, limit = 5) {
   for (const record of loadIndex(p).documents) {
     if (!record.file.startsWith(p.output + '/') || !record.file.endsWith('.md'))
       throw Error('Unexpected index path')
-    const { entry, body } = readDocument(p, record.file)
+    const { entry, body, lines } = readDocument(p, record.file)
     if (entry.digest !== record.digest) throw Error('Reindex changed document ' + record.file)
     const { id, title, aliases, headings, summary, sources, file } = entry
     const identifiers = [id, ...sources.map(s => s.symbol).filter(Boolean)]
@@ -26,13 +26,12 @@ export function search(p, query, limit = 5) {
     let heading = headings[0]
     let best = -1
     let excerpt = summary
-    let section = heading
-    for (const line of body.split('\n')) {
-      if (/^#{1,6} /.test(line)) section = line.replace(/^#+ /, '')
-      else if (line.trim() && score([section, line]) > best) {
-        best = score([section, line])
-        excerpt = line.trim()
-        heading = section
+    for (const { section, text } of lines) {
+      const relevance = score([section, text])
+      if (relevance > best) {
+        best = relevance
+        excerpt = text
+        heading = section ?? headings[0]
       }
     }
     results.push({ id, title, file, heading, excerpt: excerpt.slice(0, 320), rank })
