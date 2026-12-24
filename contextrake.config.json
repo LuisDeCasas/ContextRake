@@ -1,0 +1,6 @@
+{
+  "output": "docs/context",
+  "include": ["."],
+  "exclude": [],
+  "maxBytes": 1048576
+}

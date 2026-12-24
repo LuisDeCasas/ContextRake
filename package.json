@@ -1,0 +1,11 @@
+{
+  "name": "contextrake",
+  "version": "0.1.0",
+  "description": "Generate and search Git-native codebase context with Copilot",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "contextrake": "bin/contextrake.mjs" },
+  "files": ["bin", "src", "scripts", "templates", ".github/skills", ".github/agents", "contextrake.config.json"],
+  "scripts": { "test": "node --test test/*.test.mjs" }
+}

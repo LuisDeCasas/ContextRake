@@ -1,0 +1,15 @@
+name: Validate context
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Requires a committed npm lockfile with ContextRake installed.
+      - run: npm ci --ignore-scripts --include=dev
+      - run: ./node_modules/.bin/contextrake validate
