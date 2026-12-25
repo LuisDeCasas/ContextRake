@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "payment-rule",
+  "version": "1.0.0",
+  "description": "Document a payment decision with its exception paths.",
+  "instructions": [
+    "Identify the function that authorizes a payment. Cite its symbol and each source hash.",
+    "Under Eligibility describe the amount and balance checks including equality.",
+    "Under Overdraft exception explain which checks still apply. Mark unsupported cases unknown."
+  ],
+  "kind": "business",
+  "requiredHeadings": ["Eligibility", "Overdraft exception"],
+  "requireSymbols": true
+}

@@ -1,17 +1,26 @@
 # ContextRake
-ContextRake extracts business logic, technical specifications, and architectural knowledge from existing codebases into version-controlled, AI-readable Markdown files. No external infrastructure required.
+
+Trace a UI field back to its source, find business rules and see which documentation needs review after a code change. ContextRake stores evidence in Git as Markdown and JSON. The CLI runs locally with Git and Node.js 22+ and has no runtime dependencies. Author topics by hand or with an assistant.
+
+- [Custom skills](SKILLS.md) let you pin rules for a specific stack or workflow without migrating older topics.
+- [Multi-repository guide](MULTI-REPO.md) covers a shared catalog, field-level traces, infrastructure records and AI retrieval.
+- [Release notes](CHANGELOG.md) describe the first public release candidate.
 
 ## Quick start
 
-Requirements are Git and Node.js 22 or later. The CLI has no runtime dependencies. Copilot skills generate prose from source evidence. The CLI handles scanning, indexing, validation and retrieval without calling a model or service.
-
-From this checkout, create a local npm package and point the CLI at an application Git root.
+Before the first npm publication, run these commands from a checkout of this project.
 
 ```sh
 npm test
+npm run test:package
 npm pack
 npm install -g ./contextrake-0.1.0.tgz
-cd /path/to/application
+```
+
+Once 0.1.0 is published, use `npm install -g contextrake@0.1.0` or run individual commands with `npx contextrake@0.1.0 init`. From the root of your application's Git repository, run
+
+```sh
+contextrake --version
 contextrake init --dry-run
 contextrake init
 contextrake scan
@@ -50,16 +59,23 @@ The search points to the overdraft exception in the payment rule. The last comma
 
 ## Commands
 
-All commands accept `--root DIR` and emit JSON by default. A validation failure or partial catalog exits with status 1. Check stdout for structured results and stderr for command errors.
+Commands accept `--root DIR`. Results are JSON except for help, version and plain-text export. A validation failure or partial catalog exits with status 1. Check stdout for structured results and stderr for command errors.
 
 | Command | Behavior |
 | --- | --- |
-| `init [--dry-run] [--agents] [--workflow]` | Copy four skills and the Markdown template. Optional flags add author and reader profiles or a PR check. Existing files are always preserved. |
+| `init [--skill NAME] [--dry-run] [--agents] [--workflow]` | Copy all skills or select generate, search, refresh or impact. Report differing installed copies in different. Optional flags add author and reader profiles or a PR check. Existing files are always preserved. |
+| `skills add FILE_OR_DIR [--dry-run]` | Register a local JSON skill or try `example:api-field` or `example:payment-rule`. |
+| `skills list` / `skills show NAME@VERSION` | Discover custom versions and read their rules. |
+| `skills validate` | Check every installed custom definition. |
 | `scan` | Hash the working copies of tracked files, including staged additions. Stage new sources first. |
 | `index` | Parse Markdown under the output directory and replace index.json. Detect duplicate IDs and dangling references. |
 | `validate` | Compare the index against Markdown and source hashes. This does not establish the truth of a business rule. |
 | `changes` | Report modified or missing evidence and all uncovered eligible files. A rename appears as a missing path plus an uncovered path. |
 | `search QUERY [--limit N]` | Rank exact symbols and IDs above title, alias, heading, summary and body matches. Accepts limits from 1 to 50, default 5. |
+| `combine MANIFEST` | Build a shared snapshot from validated repositories and external declarations. |
+| `find SNAPSHOT QUERY [--limit N]` | Search shared metadata across services. |
+| `trace SNAPSHOT SERVICE/ID --env NAME` | Follow explicit upstream links in one environment. |
+| `export SNAPSHOT` | Render a clean snapshot as plain text for review. |
 | `catalog DIR...` | Combine explicitly selected local repositories with commits. Save stdout to a private file outside the repositories if needed. |
 
 For the optional workflow, install the packed toolkit as a dev dependency accessible to CI and commit the npm lockfile. For example, vendor the tarball at a stable relative path and use `npm install --save-dev ./vendor/contextrake-0.1.0.tgz`. Adapt the template for other package managers. Global installation alone is insufficient for this workflow.
@@ -69,6 +85,7 @@ For the optional workflow, install the packed toolkit as a dev dependency access
 Each topic is a Markdown file starting with a fenced JSON block. See [the template](templates/context.md) and [a complete example](test/fixtures/payment/docs/context/business/payment-validation.md). Use one subject per file with ATX headings. The output directory is reserved for context documents.
 
 - Required fields are a unique lowercase `id`, `title`, `summary`, `kind` (overview, business, technical or contract) and nonempty `sources`. Each source needs a repository-relative `path`, the exact `sha256` from scan and optionally a `symbol`.
+- Optional `skill` pins a [custom definition](SKILLS.md) such as `payment-rule@1.0.0`.
 - Optional `aliases` contain synonyms. Use local topic IDs in `related`. Use `events` for cross-service links, for example `[{"topic":"payment-created","environment":"prod","role":"producer"}]`. The other supported role is `consumer`.
 - Review the implementation before updating hashes. Hashes reflect exact bytes, so use consistent checkout line endings across developers and CI.
 
@@ -82,6 +99,6 @@ Search reads each indexed document locally to score body matches. Run validate b
 
 ## Maintenance
 
-Run `npm test` and `npm pack --dry-run` before distributing a change. To upgrade installed skills, compare the existing copies against the new package and merge intentional customizations manually. To remove ContextRake, remove only the installed skills, optional agents and workflow you added, then uninstall the CLI with `npm uninstall -g contextrake` for a global install. Keep the Markdown as ordinary documentation if desired.
+Run `npm test` and `npm run test:package` before distributing a change. To upgrade installed skills, compare the existing copies against the new package and merge intentional customizations manually. To remove ContextRake, remove only the installed skills, optional agents and workflow you added, then uninstall the CLI with `npm uninstall -g contextrake` for a global install. Keep the Markdown as ordinary documentation if desired.
 
 Licensed under [Apache 2.0](LICENSE).

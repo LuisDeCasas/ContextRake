@@ -49,7 +49,7 @@ const under = (file, prefix) => prefix === '.' || file === prefix || file.starts
 export function scan({ root, include, exclude, output, maxBytes }) {
   const sources = []
   for (const file of git(root, 'ls-files', '-z', '--cached', '--deduplicate').split('\0')) {
-    if (!file || !include.some(p => under(file, p)) || exclude.some(p => under(file, p)) ||
+    if (!file || under(file, '.contextrake/skills') || !include.some(p => under(file, p)) || exclude.some(p => under(file, p)) ||
         under(file, output) || ignored.test(file) || sensitive.test(file) ||
         file === '.github/workflows/context-check.yml' || file === 'contextrake.config.json') continue
     let name

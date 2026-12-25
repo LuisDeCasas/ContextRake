@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "name": "api-field",
+  "version": "1.0.0",
+  "description": "Trace one response field from handler to storage.",
+  "instructions": [
+    "Document the route, response key and serialization symbol under Response.",
+    "Under Storage cite the read query, column and transformations. Flag unknown writers.",
+    "Under Missing values distinguish absent, null and default values using tests."
+  ],
+  "kind": "technical",
+  "requiredHeadings": ["Response", "Storage", "Missing values"],
+  "requireSymbols": true
+}

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { skills } from '../src/skills.mjs'
+import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { resolve } from 'node:path'
 import { project, scan } from '../src/scan.mjs'
@@ -7,27 +9,44 @@ import { validate } from '../src/validate.mjs'
 import { search } from '../src/search.mjs'
 import { changes } from '../src/changes.mjs'
 import { catalog } from '../src/catalog.mjs'
+import { shared } from '../src/shared.mjs'
 import { init } from '../scripts/init.mjs'
 
 const help = `contextrake <command> [--root DIR] [--json]
-  init [--dry-run] [--agents] [--workflow]   Install without overwriting
+  init [--skill NAME] [--dry-run] [--agents] [--workflow]   Install without overwriting
+  --version                                 Print CLI version
+  skills add FILE|DIR|example:NAME [--dry-run]
+  skills list | skills validate             Inspect custom skill definitions
+  skills show NAME@VERSION                  Read instructions and rules
   scan                                      List tracked sources and SHA-256
   index                                     Rebuild the Markdown index
   validate                                  Check index and evidence
   changes                                   Show stale and uncovered paths
   search QUERY [--limit N]                  Find matching sections
   catalog DIR...                            Combine local indexes
-All commands emit JSON. Paths are relative to --root (default cwd).`
+  combine MANIFEST                          Build a shared JSON snapshot
+  find SNAPSHOT QUERY [--limit N]            Search shared metadata
+  trace SNAPSHOT SERVICE/ID --env NAME       Follow declared upstream links
+  export SNAPSHOT                           Render plain text for review
+All commands except export and --version emit JSON. Paths are relative to --root (default cwd).`
 
 function main() {
   const flag = { type: 'boolean' }
   const { values, positionals: [command, ...args] } = parseArgs({
     allowPositionals: true,
-    options: { root: { type: 'string', default: '.' }, limit: { type: 'string', default: '5' },
-      help: { ...flag, short: 'h' }, json: flag, 'dry-run': flag, agents: flag, workflow: flag }
+    options: { skill: { type: 'string' }, env: { type: 'string' }, root: { type: 'string', default: '.' }, limit: { type: 'string', default: '5' },
+      version: { ...flag, short: 'v' }, help: { ...flag, short: 'h' }, json: flag, 'dry-run': flag, agents: flag, workflow: flag }
   })
+  if (values.version) return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version)
   if (values.help || !command) return console.log(help)
+  if (values.skill !== undefined && command !== 'init') throw Error('--skill requires init')
+  if (command === 'skills') return process.stdout.write(serialize(skills(project(values.root), args, !!values['dry-run'])))
   if (values['dry-run'] && command !== 'init') throw Error('--dry-run is only available for init')
+  if (['combine', 'find', 'trace', 'export'].includes(command)) {
+    if (!args.length) throw Error('Specify a file. See --help')
+    const result = shared(command, resolve(values.root, args.shift()), args, values)
+    return process.stdout.write(command === 'export' ? result : serialize(result))
+  }
   if (command === 'catalog') {
     const result = catalog(args.map(dir => resolve(values.root, dir)))
     if (result.skipped.length) process.exitCode = 1

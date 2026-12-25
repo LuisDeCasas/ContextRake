@@ -1,3 +1,4 @@
+import { checkSkill } from './skills.mjs'
 import fs from 'node:fs'
 import { hash, local } from './scan.mjs'
 
@@ -39,7 +40,7 @@ export function readDocument(project, file) {
   const text = bytes.toString('utf8').replaceAll('\r\n', '\n')
   const match = /^~~~json\n([\s\S]*?)\n~~~\n([\s\S]+)$/.exec(text)
   if (!match) throw Error('Expected a leading ~~~json metadata block')
-  const { id: key, kind, title, summary, aliases = [], related = [], sources, events = [] } = JSON.parse(match[1])
+  const { id: key, kind, title, summary, aliases = [], related = [], sources, skill, events = [] } = JSON.parse(match[1])
   if (![key, title, summary].every(nonempty) || !id.test(key) ||
       !['overview', 'business', 'technical', 'contract'].includes(kind))
     throw Error('Invalid id, kind, title or summary')
@@ -58,5 +59,6 @@ export function readDocument(project, file) {
   const { headings, lines } = parseSections(body)
   if (!headings.length) throw Error('Missing Markdown heading')
   return { body, lines, entry: { id: key, file, kind, title, summary, aliases, related,
-    sources, events, headings, digest: hash(bytes) } }
+    sources, events, headings, digest: hash(bytes),
+    ...(skill === undefined ? {} : checkSkill(project, skill, { kind, headings, sources })) } }
 }
