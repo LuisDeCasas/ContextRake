@@ -44,6 +44,22 @@ test('legacy indexes remain byte-identical, pins coexist and migration is explic
   assert.ok(run(['validate']).valid)
 })
 
+test('skill validation ignores optional closing hashes without changing indexed headings', t => {
+  const f = fixture(t)
+  f.edit('## Eligibility', '## Eligibility ##')
+  f.run(['index'])
+  const doc = JSON.parse(fs.readFileSync(indexFile(f.p))).documents[0]
+  assert.ok(doc.headings.includes('Eligibility ##'))
+
+  f.run(add)
+  pin(f)
+  f.run(['index'])
+  assert.ok(f.run(['validate']).valid)
+
+  f.edit('Eligibility ##', 'Eligibility##')
+  assert.match(f.run(['index'], 1).error, /requires heading Eligibility/)
+})
+
 test('missing, mismatched and modified pins fail explicitly', t => {
   const f = fixture(t)
   const { run, file, edit } = f

@@ -43,8 +43,10 @@ export function readSkill(p, ref) {
 export function checkSkill(p, ref, { kind, headings, sources }) {
   const skill = readSkill(p, ref)
   if (kind !== skill.kind) throw Error(ref + ' requires kind ' + skill.kind)
+  // Strip optional ATX closing hashes only for skill comparisons.
+  const titles = new Set(headings.map(h => h.replace(/[ \t]#+$/, '').trimEnd()))
   for (const heading of skill.requiredHeadings)
-    if (!headings.includes(heading)) throw Error(ref + ' requires heading ' + heading)
+    if (!titles.has(heading)) throw Error(ref + ' requires heading ' + heading)
   if (skill.requireSymbols && sources.some(s => !s.symbol))
     throw Error(ref + ' requires a symbol for every source')
   return { skill: ref, skillDigest: digest(skill) }
