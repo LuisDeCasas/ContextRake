@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "repositories": [],
+  "external": [
+    {"id":"web/balance","title":"Available balance","summary":"The account tile formats availableCents as dollars.","owner":"Web","reference":"UI-11","reviewed":"2026-01-15"},
+    {"id":"api/balance","title":"GET /balance","summary":"Returns availableCents from the account row.","owner":"Platform","reference":"API-22","reviewed":"2026-01-15"},
+    {"id":"db/available","title":"accounts.available_cents","summary":"Integer cents for the latest settlement.","owner":"Data","reference":"DDL-33","reviewed":"2026-01-15"},
+    {"id":"worker/settlement","title":"Settlement importer","summary":"Maps the provider's net cents to the account balance.","owner":"Payments","reference":"JOB-44","reviewed":"2026-01-15"},
+    {"id":"partner/feed","title":"Provider settlement file","summary":"The provider supplies net_cents. Its calculation is undocumented.","owner":"Integrations","reference":"SPEC-55","reviewed":"2026-01-15"}
+  ],
+  "links": [
+    {"from":"web/balance","to":"api/balance","relation":"displays availableCents from","environment":"prod","evidence":"UI-11"},
+    {"from":"api/balance","to":"db/available","relation":"reads","environment":"prod","evidence":"API-22"},
+    {"from":"db/available","to":"worker/settlement","relation":"written by","environment":"prod","evidence":"JOB-44"},
+    {"from":"worker/settlement","to":"partner/feed","relation":"imports net_cents from","environment":"prod","evidence":"SPEC-55"}
+  ]
+}

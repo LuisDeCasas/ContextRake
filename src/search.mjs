@@ -12,7 +12,7 @@ export function search(p, query, limit = 5) {
     if (!record.file.startsWith(p.output + '/') || !record.file.endsWith('.md'))
       throw Error('Unexpected index path')
     const { entry, body, lines } = readDocument(p, record.file)
-    if (entry.digest !== record.digest) throw Error('Reindex changed document ' + record.file)
+    if (entry.digest !== record.digest || entry.skillDigest !== record.skillDigest) throw Error('Reindex changed document ' + record.file)
     const { id, title, aliases, headings, summary, sources, file } = entry
     const identifiers = [id, ...sources.map(s => s.symbol).filter(Boolean)]
     const exact = identifiers.some(s => s.toLowerCase() === q)

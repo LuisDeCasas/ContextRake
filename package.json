@@ -1,11 +1,30 @@
 {
   "name": "contextrake",
   "version": "0.1.0",
-  "description": "Generate and search Git-native codebase context with Copilot",
+  "description": "Build, validate and search Git-native codebase context across repositories with versioned custom skills",
+  "repository": { "type": "git", "url": "git+https://github.com/LuisDeCasas/ContextRake.git" },
+  "homepage": "https://github.com/LuisDeCasas/ContextRake#readme",
+  "bugs": "https://github.com/LuisDeCasas/ContextRake/issues",
+  "keywords": ["cli", "documentation", "codebase", "ai-context", "copilot", "multi-repo"],
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" },
   "license": "Apache-2.0",
   "type": "module",
   "engines": { "node": ">=22" },
   "bin": { "contextrake": "bin/contextrake.mjs" },
-  "files": ["bin", "src", "scripts", "templates", ".github/skills", ".github/agents", "contextrake.config.json"],
-  "scripts": { "test": "node --test test/*.test.mjs" }
+  "files": [
+    "MULTI-REPO.md", "SKILLS.md", "CHANGELOG.md",
+    "examples/balance.json", "examples/skills/api-field.json", "examples/skills/payment-rule.json",
+    "bin/contextrake.mjs",
+    "src/catalog.mjs", "src/changes.mjs", "src/document.mjs", "src/index.mjs", "src/relationships.mjs", "src/scan.mjs", "src/search.mjs", "src/shared.mjs", "src/skills.mjs", "src/validate.mjs",
+    "scripts/init.mjs", "templates/context.md", "templates/context-check.yml",
+    ".github/skills/contextrake-generate/SKILL.md", ".github/skills/contextrake-refresh/SKILL.md",
+    ".github/skills/contextrake-search/SKILL.md", ".github/skills/contextrake-impact/SKILL.md",
+    ".github/agents/contextrake-author.agent.md", ".github/agents/contextrake-reader.agent.md",
+    "contextrake.config.json"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:package": "node scripts/smoke.mjs",
+    "prepublishOnly": "npm test && npm run test:package"
+  }
 }

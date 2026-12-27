@@ -16,6 +16,7 @@ test('init previews changes and preserves local customizations', t => {
   assert.deepEqual(run(['changes']).uncovered, [])
   const first = file(files[0])
   fs.writeFileSync(first, 'mine')
+  assert.deepEqual(run([...args, "--dry-run"]).different, [files[0]])
   assert.deepEqual(run(args).preserved, files)
   assert.equal(fs.readFileSync(first, 'utf8'), 'mine')
 })
@@ -67,4 +68,13 @@ test('scan ignores secrets, generated docs, binaries and links', t => {
   assert.deepEqual(scan(p).map(s => s.path), ['validator.js'])
   fs.symlinkSync('docs', file('.github'))
   assert.match(run(['init'], 1).error, /Symlink/)
+})
+
+test('install one skill without touching the index or previous skills', t => {
+  const { run, p } = fixture(t)
+  const before = fs.readFileSync(indexFile(p))
+  assert.deepEqual(run(['init', '--skill', 'search']).files, ['.github/skills/contextrake-search/SKILL.md'])
+  assert.equal(run(['init', '--skill', 'generate']).files.length, 2)
+  assert.deepEqual(fs.readFileSync(indexFile(p)), before)
+  run(['init', '--skill', 'unknown'], 1)
 })
