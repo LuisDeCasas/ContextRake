@@ -165,3 +165,23 @@ test('scan accepts a Git root with spaces but rejects subdirectories and Git met
   for (const dir of ['docs', '.git'])
     assert.match(run(['scan', '--root', file(dir)], 1).error, /Git repository root/)
 })
+
+test('reindexing preserves permissions under a restrictive umask', { skip: process.platform === 'win32' }, t => {
+  const { p } = fixture(t)
+  const target = indexFile(p)
+  const before = fs.readFileSync(target)
+  const previous = process.umask(0o077)
+  try {
+    for (const mode of [0o644, 0o640, 0o600]) {
+      fs.chmodSync(target, mode)
+      writeIndex(p)
+      assert.equal(fs.statSync(target).mode & 0o777, mode)
+      assert.deepEqual(fs.readFileSync(target), before)
+    }
+    fs.unlinkSync(target)
+    writeIndex(p)
+    assert.equal(fs.statSync(target).mode & 0o777, 0o600)
+  } finally {
+    process.umask(previous)
+  }
+})

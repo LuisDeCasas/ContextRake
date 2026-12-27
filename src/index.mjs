@@ -61,9 +61,12 @@ export function writeIndex(p) {
   const tmp = fs.mkdtempSync(p.dir + '/.index-')
   try {
     const staged = tmp + '/index.json'
-    fs.writeFileSync(staged, serialize(data), { flag: 'wx', mode: existing?.mode, flush: true })
-    if (existing) fs.renameSync(staged, target)
-    else fs.linkSync(staged, target)
+    fs.writeFileSync(staged, serialize(data), { flag: 'wx', mode: existing ? 0o600 : undefined, flush: true })
+    if (existing) {
+      // Creation applies the process umask. Restore access bits before the atomic swap.
+      fs.chmodSync(staged, existing.mode & 0o777)
+      fs.renameSync(staged, target)
+    } else fs.linkSync(staged, target)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
