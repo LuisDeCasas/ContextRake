@@ -1,21 +1,23 @@
 # ContextRake
 
-Trace a UI field back to its source, find business rules and see which documentation needs review after a code change. ContextRake stores evidence in Git as Markdown and JSON. The CLI runs locally with Git 2.31+ and Node.js 22+ and has no runtime dependencies. Author topics by hand or with an assistant.
+ContextRake is a local CLI for documenting business rules and tracing them back to code. Write a Markdown topic, cite the files and symbols that explain it, and commit the topic with its search index. When the code changes, ContextRake tells you which topics to review.
+
+[Payment example](#try-the-example-without-a-model) · [Commands](#commands) · [Custom skills](SKILLS.md) · [Multi-repository guide](MULTI-REPO.md) · [Changelog](CHANGELOG.md)
 
 ## Install
 
-Install the pinned CLI globally with npm.
+You need **Node.js 22+**, **Git 2.31+** and npm. ContextRake has no runtime package dependencies. You can write and search topics without an AI assistant.
 
 ```sh
 npm install -g contextrake@0.1.0
 contextrake --version
 ```
 
-For a single command in a Git checkout, use `npx --yes contextrake@0.1.0 init --dry-run`.
+To preview setup without a global install, run `npx --yes contextrake@0.1.0 init --dry-run` at the root of a Git repository.
 
 ## Try the example without a model
 
-With the global install above, use a POSIX shell to create a disposable Git repository. The example includes the validator and a complete topic.
+**Can a payment exceed the available balance?** The package includes a validator and a [topic that explains its rules](examples/payment/docs/context/business/payment-validation.md). After the global install, run this in a POSIX shell to search them in a temporary repository.
 
 ```sh
 demo=$(mktemp -d)
@@ -27,89 +29,103 @@ contextrake validate --root "$demo"
 contextrake search "insufficient funds" --root "$demo"
 ```
 
-The search cites **Overdraft exception**. A positive payment can exceed the balance when `overdraftEnabled` is true. Try the [custom skill](SKILLS.md#try-a-skill) now or simulate a source edit.
+Validation should return `"valid": true`. Search cites **Overdraft exception**. The [validator](examples/payment/validator.js) allows a payment above the balance when `overdraftEnabled` is true. The amount must still be positive.
+
+Try the [custom skill walkthrough](SKILLS.md#try-a-skill) now, or change the source in the same shell.
 
 ```sh
 printf '\n// implementation changed\n' >> "$demo/validator.js"
 contextrake changes --root "$demo"
 ```
 
-The payment rule now needs review. Rebuilding the index alone leaves its evidence hash unchanged.
-
-- [Custom skills](SKILLS.md) let you pin rules for a specific stack or workflow without migrating older topics.
-- [Multi-repository guide](MULTI-REPO.md) covers a shared catalog, field-level traces, infrastructure records and AI retrieval.
-- [Release notes](CHANGELOG.md) describe the changes in each version.
-
-## Mission
-
-Turn source code into a living, version-controlled knowledge base that people and AI assistants can understand, verify and reuse.
-
-## Goals
-
-1. **Extract business knowledge from code.** Capture business rules, exceptions, technical specifications and architectural decisions alongside the code that implements them.
-2. **Make codebases easier for AI assistants to understand.** Organize knowledge into searchable Markdown topics with summaries, aliases and links to related topics.
-3. **Reduce AI hallucinations.** Ground answers in reviewed documentation and give readers source references to check each claim.
-4. **Reduce token usage.** Retrieve the topics relevant to a question so assistants can avoid repeatedly reading the entire codebase.
-5. **Keep documentation current.** Flag topics for review when their source files change or disappear.
-6. **Trace dependencies across repositories.** Follow data flows and service relationships to assess how a change could affect other applications.
-7. **Preserve institutional knowledge.** Give teams a shared record they can review, update and pass on to new contributors.
-8. **Keep infrastructure requirements minimal.** Use Git, Markdown and a local index so teams can search their knowledge without a vector database or external service.
+The result lists `payment-validation` as affected because the bytes of `validator.js` changed. Even a comment triggers a review. Rebuilding the index preserves the original evidence hash until you update the topic.
 
 ## Document your repository
 
-Run these commands at the root of your application's Git checkout with the global CLI on PATH.
+Start at the root of your application's Git checkout. Stage any new source files you want to cite.
 
 ```sh
-contextrake --version
 contextrake init --dry-run
 contextrake init
 contextrake scan
 ```
 
-Open the application in Copilot agent mode. Ask it to **use contextrake-generate to document one feature**, including the implementation and tests. Review its claims, source references and exceptions before committing. The skill writes Markdown and runs index and validate. You can also author documents by hand using the installed template.
+Choose one feature and document it by hand or with an assistant.
+
+- **By hand**, copy `.github/skills/contextrake-generate/templates/context.md` to a new Markdown file under `docs/context/`. Give it a unique ID. Copy the source paths and SHA-256 values from `scan`, then describe the behavior, exceptions and relevant symbols.
+- **With Copilot**, open the checkout in agent mode and ask it to use `contextrake-generate` to document the feature from its implementation and tests. Review the claims and citations before committing.
+
+Build the index, check the evidence and search for a term from your topic.
 
 ```sh
 contextrake index
 contextrake validate
-contextrake search "insufficient funds" --limit 3
-contextrake changes
+contextrake search "payment" --limit 3
 ```
 
-Commit the reviewed Markdown and index together. Ask Copilot to use **contextrake-search** for questions and **contextrake-refresh** after changes. Use **contextrake-impact** with a list of local repositories for event impact analysis.
+Commit the reviewed topics and `docs/context/index.json` together. After a source change, run `contextrake changes`, inspect the affected code and update the relevant topics before running `index` and `validate` again.
+
+### Assistant skills
+
+The default `init` installs four skills and preserves existing files. Add `--agents` to install the author and reader profiles.
+
+| Skill | Use it to |
+| --- | --- |
+| `contextrake-generate` | Write a topic from code and tests. |
+| `contextrake-search` | Answer a question with citations to the relevant sections. |
+| `contextrake-refresh` | Review affected topics after a code change. |
+| `contextrake-impact` | Trace event producers and consumers across selected checkouts. |
+
+For a selective install, use `contextrake init --skill search` or another short skill name. Refresh relies on generate, the author profile uses generate and refresh, and the reader uses search. Install each needed skill separately or run `contextrake init --agents` for the complete set.
+
+### Check pull requests
+
+For an npm project with GitHub Actions, install the CLI in the project and generate the optional validation workflow.
+
+```sh
+npm install --save-dev --save-exact contextrake@0.1.0
+npx contextrake init --workflow
+```
+
+Review and commit `package.json`, `package-lock.json` and `.github/workflows/context-check.yml`. The workflow runs `npm ci` and validates the committed topics with the project CLI.
 
 ## Commands
 
-Commands accept `--root DIR`. Results are JSON except for help, version and plain-text export. A validation failure or partial catalog exits with status 1. Check stdout for structured results and stderr for command errors.
+Use `--root DIR` to run against another checkout. Commands return JSON except for help, version and plain-text export. A failed validation or partial catalog exits with status 1. Read structured results on stdout and command errors on stderr.
 
 | Command | Behavior |
 | --- | --- |
-| `init [--skill NAME] [--dry-run] [--agents] [--workflow]` | Copy all skills or select generate, search, refresh or impact. Report differing installed copies in different. Optional flags add author and reader profiles or a PR check. Existing files are always preserved. |
-| `skills add FILE_OR_DIR [--dry-run]` | Register a local JSON skill or try `example:api-field` or `example:payment-rule`. |
-| `skills list` / `skills show NAME@VERSION` | Discover custom versions and read their rules. |
-| `skills validate` | Check every installed custom definition. |
-| `scan` | Hash the working copies of tracked files, including staged additions. Stage new sources first. |
-| `index` | Parse Markdown under the output directory and replace index.json. Detect duplicate IDs and dangling references. |
-| `validate` | Compare the index against Markdown and source hashes. This does not establish the truth of a business rule. |
-| `changes` | Warn about changed topics and report modified or missing evidence and all uncovered eligible files. A rename appears as a missing path plus an uncovered path. |
-| `search QUERY [--limit N]` | Rank exact symbols and IDs above title, alias, heading, summary and body matches. Accepts limits from 1 to 50, default 5. |
-| `combine MANIFEST` | Build a shared snapshot from validated repositories and external declarations. |
-| `find SNAPSHOT QUERY [--limit N]` | Search shared metadata across services. |
-| `trace SNAPSHOT SERVICE/ID --env NAME` | Follow explicit upstream links in one environment. |
+| `init [--skill NAME] [--dry-run] [--agents] [--workflow]` | Preview or install skills, profiles and the PR check. The `different` list identifies customized copies. |
+| `skills add FILE_OR_DIR [--dry-run]` | Register a local definition or a bundled example such as `example:payment-rule`. |
+| `skills list` / `skills show NAME@VERSION` | Find installed versions and read their rules. |
+| `skills validate` | Check all installed custom definitions. |
+| `scan` | Hash working copies of tracked files, including staged additions. |
+| `index` | Build the index and reject duplicate IDs or broken topic references. |
+| `validate` | Check the index against Markdown and compare evidence hashes with current source files. |
+| `changes` | Warn about topic drift and list affected topics and uncovered files. A rename can appear as a missing path and an uncovered path. |
+| `search QUERY [--limit N]` | Find local passages. Exact symbols and IDs rank highest. The default limit is 5, with a range of 1–50. |
+| `catalog DIR...` | Combine local indexes and group events by topic and environment. |
+| `combine MANIFEST` | Build a shared snapshot from validated checkouts and external declarations. |
+| `find SNAPSHOT QUERY [--limit N]` | Search metadata across services. |
+| `trace SNAPSHOT SERVICE/ID --env NAME` | Follow declared upstream links in one environment. |
 | `export SNAPSHOT` | Render a clean snapshot as plain text for review. |
-| `catalog DIR...` | Combine explicitly selected local repositories with commits. Save stdout to a private file outside the repositories if needed. |
 
-For the optional workflow, install the packed toolkit as a dev dependency accessible to CI and commit the npm lockfile. For example, vendor the tarball at a stable relative path and use `npm install --save-dev ./vendor/contextrake-0.1.0.tgz`. Adapt the template for other package managers. Global installation alone is insufficient for this workflow.
+See the [multi-repository guide](MULTI-REPO.md) for a working trace from a web application to an external data provider.
 
 ## Context format
 
-Each topic is a Markdown file starting with a fenced JSON block. See [the template](templates/context.md) and [a complete example](examples/payment/docs/context/business/payment-validation.md). Use one subject per file with ATX headings. The output directory is reserved for context documents.
+Each topic starts with a fenced JSON block followed by Markdown headings and prose. Use the [template](templates/context.md) or the [payment topic](examples/payment/docs/context/business/payment-validation.md) as a starting point.
 
-- Required fields are a unique lowercase `id`, `title`, `summary`, `kind` (overview, business, technical or contract) and nonempty `sources`. Each source needs a repository-relative `path`, the exact `sha256` from scan and optionally a `symbol`.
-- Optional `skill` pins a [custom definition](SKILLS.md) such as `payment-rule@1.0.0`.
-- Optional `aliases` contain synonyms. Use local topic IDs in `related`. Use `events` for cross-service links, for example `[{"topic":"payment-created","environment":"prod","role":"producer"}]`. The other supported role is `consumer`.
-- Review the implementation before updating hashes. Hashes reflect exact bytes, so use consistent checkout line endings across developers and CI.
+- Give each topic a unique lowercase `id`, a `title`, a `summary` and a `kind` of `overview`, `business`, `technical` or `contract`.
+- Include at least one entry in `sources`. Each needs a repository-relative `path`, the exact `sha256` from `scan` and optionally a `symbol`.
+- Add synonyms in `aliases` and local topic IDs in `related`. A `skill` such as `payment-rule@1.0.0` pins a [custom definition](SKILLS.md).
+- Declare event bindings in `events`, for example `[{"topic":"payment-created","environment":"prod","role":"producer"}]`. The other role is `consumer`.
 
-For example, add these lines to the application's `.gitattributes` before staging the demo. Apply the same policy to other evidence paths. Review any normalization changes before updating hashes.
+Validation checks file consistency. Review the implementation yourself to confirm that the documented rule is correct.
+
+### Keep evidence consistent
+
+Hashes cover exact bytes. To keep line endings consistent across machines, set an appropriate policy in `.gitattributes` for every cited path. For the payment example, use these rules.
 
 ```gitattributes
 validator.js text eol=lf
@@ -117,33 +133,28 @@ docs/context/**/*.md text eol=lf
 docs/context/index.json text eol=lf
 ```
 
-If the CLI refuses an existing index, check the output path first. Back up the file and move it outside the output folder before rebuilding. This also applies to unmarked empty indexes from older builds.
-
 ### Upgrade an earlier version 1 index
 
-Run `contextrake validate` first. An unchanged payment example from commit `94186cb` keeps the same index bytes. Two older formats need attention.
+Run `contextrake validate` first. If only the order of source fields changed, run `contextrake index` and review the diff.
 
-- If the only difference is field order, such as a source with `symbol` before `path`, run `contextrake index` and review the diff. The writer now emits source fields in a fixed order.
-- If the index contains extra fields such as a source or event `note`, the CLI refuses to overwrite it. Verify the output folder, back up the index privately and move it outside the checkout. Review the original Markdown for sensitive metadata before sharing. Run `contextrake index` to rebuild with only the documented fields. Keep any needed notes in an appropriate private location.
+If ContextRake refuses to overwrite an index, check the output path. Older indexes with extra fields such as `note` or unmarked empty indexes may need manual recovery. Back up the file privately, move it outside the checkout and review the Markdown for sensitive metadata. Rebuild with `contextrake index`, run `contextrake validate` and review the changes before committing. Rebuild shared snapshots from the reviewed commit.
 
-Run `contextrake validate` again and review the changes before committing. Rebuild shared snapshots from the reviewed commit.
+## Configuration and privacy
 
-## Configuration and boundaries
+The optional [configuration file](contextrake.config.json) sets the output directory, literal `include` and `exclude` path prefixes, and `maxBytes` (default 1 MiB per file). Use forward slashes and repository-relative paths. For catalogs, set a stable, unique `service` name using letters, digits, dots, underscores or hyphens. The default is the checkout folder name.
 
-An optional [contextrake.config.json](contextrake.config.json) controls output, include and exclude path prefixes and maxBytes (default 1 MiB per file). Prefixes are literal repository-relative paths using forward slashes. Set `service` to a stable unique identifier for catalogs. It defaults to the checkout folder name. Use letters, digits, dots, underscores and hyphens.
+The scanner skips common generated directories, likely credential filenames, symlinks and files containing NUL bytes. These filters can miss sensitive content. Limit the scan scope, review generated text and share snapshots only with authorized readers. ContextRake runs locally. An editor assistant may send content to its configured model provider.
 
-The scanner skips common generated directories, likely credential filenames, symlinks and NUL-containing files. These heuristics cannot identify every sensitive file. Use explicit include paths, review generated text, and keep catalogs within the permissions of their source repositories. The CLI is local. Your editor's AI features still use their configured model provider.
+Run `validate` before relying on a search result. Check catalogs for skipped repositories, dirty checkouts and unresolved events before drawing conclusions about dependencies.
 
-Search reads each indexed document locally to score body matches. Run validate before relying on results. Catalogs group declared events by exact topic and environment, qualify IDs by service and report skipped repositories. Dirty worktrees may differ from the recorded HEAD. Missing bindings do not prove absence of a dependency.
+## Mission and goals
 
-## Contributor setup
+ContextRake helps teams preserve business rules, exceptions and architecture decisions alongside the code that implements them. Small, searchable topics give contributors and assistants a way to find relevant evidence, check claims and trace changes across services. Git, Markdown and a local index keep that knowledge reviewable without an external search service.
 
-From the toolkit checkout, run `npm test`, `npm run test:package` and `npm pack`. To try the candidate before publication, install it with `npm install -g ./contextrake-0.1.0.tgz` and follow the demo above.
+## Contributing and maintenance
 
-## Maintenance
+From a toolkit checkout, run `npm test` and `npm run test:package`. To try the local build, run `npm pack` followed by `npm install -g ./contextrake-0.1.0.tgz` and follow the payment example.
 
-Run `npm test` and `npm run test:package` before distributing a change. To upgrade installed skills, compare the existing copies against the new package and merge intentional customizations manually. To remove ContextRake, remove only the installed skills, optional agents and workflow you added, then uninstall the CLI with `npm uninstall -g contextrake` for a global install. Keep the Markdown as ordinary documentation if desired.
+After upgrading, use `contextrake init --dry-run` to identify customized skills and merge changes manually. To uninstall, remove the skills, profiles and workflow you added, then run `npm uninstall -g contextrake` for a global installation. Your Markdown remains usable on its own.
 
-For questions and bug reports, use [GitHub Issues](https://github.com/LuisDeCasas/ContextRake/issues). Keep private code and sensitive details out of public reports. [Report a vulnerability](https://github.com/LuisDeCasas/ContextRake/security/advisories/new) privately through GitHub Security Advisories.
-
-Licensed under [Apache 2.0](LICENSE).
+[Report a bug](https://github.com/LuisDeCasas/ContextRake/issues) · [Report a vulnerability privately](https://github.com/LuisDeCasas/ContextRake/security/advisories/new) · [Apache 2.0 license](LICENSE)
