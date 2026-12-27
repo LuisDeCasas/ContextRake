@@ -1,12 +1,17 @@
 name: ContextRake tests
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '15 6 * * 1'
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
     steps:
       - uses: actions/checkout@v4
@@ -14,4 +19,14 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
+        env:
+          RAKE_SCALE: ${{ github.event_name == 'schedule' && '1' || '' }}
       - run: npm run test:package
+      - name: Exercise prepublishOnly offline without publishing
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          set -eo pipefail
+          npm publish --dry-run --offline --foreground-scripts 2>&1 | tee "$RUNNER_TEMP/preview.log"
+          grep -F 'Verified contextrake-' "$RUNNER_TEMP/preview.log"
+          grep -i 'dry.run' "$RUNNER_TEMP/preview.log"

@@ -95,3 +95,33 @@ test('reject invalid definitions, unsafe paths and symlink targets', t => {
   assert.match(run(add, 1).error, /Symlink/)
   assert.match(run(['skills', 'validate'], 1).error, /Symlink/)
 })
+
+// Captured with the 94186cb CLI against its payment fixture and the two source edits below.
+test('fixed pre-change indexes migrate without losing unrelated metadata silently', t => {
+  const { p, run, edit, file } = fixture(t)
+  const index = indexFile(p)
+  const install = name => {
+    const bytes = fs.readFileSync(new URL('./fixtures/94186cb/' + name + '.json', import.meta.url))
+    fs.writeFileSync(index, bytes)
+    return bytes
+  }
+  const standard = install('standard')
+  assert.ok(run(['validate']).valid)
+  run(['index'])
+  assert.deepEqual(fs.readFileSync(index), standard)
+
+  edit('"path":"validator.js","symbol":"canPay"', '"symbol":"canPay","path":"validator.js"')
+  install('reordered')
+  assert.equal(run(['validate'], 1).valid, false)
+  run(['index'])
+  assert.ok(run(['validate']).valid)
+
+  edit('"symbol":"canPay"', '"note":"legacy-only","symbol":"canPay"')
+  const extra = install('extra')
+  assert.match(run(['index'], 1).error, /Back it up/)
+  assert.deepEqual(fs.readFileSync(index), extra)
+  fs.renameSync(index, file('index.backup'))
+  run(['index'])
+  assert.ok(run(['validate']).valid)
+  assert.doesNotMatch(fs.readFileSync(index, 'utf8'), /legacy-only/)
+})

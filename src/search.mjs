@@ -24,7 +24,7 @@ export function search(p, query, limit = 5) {
       8 * score(aliases) + 5 * score(headings) + 3 * score([summary]) + score([body])
     if (!rank) continue
     let heading = headings[0]
-    let best = -1
+    let best = 0
     let excerpt = summary
     for (const { section, text } of lines) {
       const relevance = score([section, text])

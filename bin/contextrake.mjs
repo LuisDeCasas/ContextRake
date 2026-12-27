@@ -34,14 +34,19 @@ function main() {
   const flag = { type: 'boolean' }
   const { values, positionals: [command, ...args] } = parseArgs({
     allowPositionals: true,
-    options: { skill: { type: 'string' }, env: { type: 'string' }, root: { type: 'string', default: '.' }, limit: { type: 'string', default: '5' },
+    options: { skill: { type: 'string' }, env: { type: 'string' }, root: { type: 'string', default: '.' }, limit: { type: 'string' },
       version: { ...flag, short: 'v' }, help: { ...flag, short: 'h' }, json: flag, 'dry-run': flag, agents: flag, workflow: flag }
   })
   if (values.version) return console.log(JSON.parse(readFileSync(new URL('../package.json', import.meta.url))).version)
   if (values.help || !command) return console.log(help)
-  if (values.skill !== undefined && command !== 'init') throw Error('--skill requires init')
+  const allowed = { env: ['trace'], limit: ['search', 'find'], skill: ['init'],
+    agents: ['init'], workflow: ['init'], 'dry-run': ['init', 'skills'] }
+  for (const [key, commands] of Object.entries(allowed))
+    if (values[key] !== undefined && !commands.includes(command))
+      throw Error('--' + key + ' requires ' + commands.join(' or '))
+  if (command === 'export' && values.json) throw Error('export produces text. Remove --json')
+  values.limit ??= '5'
   if (command === 'skills') return process.stdout.write(serialize(skills(project(values.root), args, !!values['dry-run'])))
-  if (values['dry-run'] && command !== 'init') throw Error('--dry-run is only available for init')
   if (['combine', 'find', 'trace', 'export'].includes(command)) {
     if (!args.length) throw Error('Specify a file. See --help')
     const result = shared(command, resolve(values.root, args.shift()), args, values)
@@ -52,7 +57,7 @@ function main() {
     if (result.skipped.length) process.exitCode = 1
     return process.stdout.write(serialize(result))
   }
-  const actions = { init, scan, index: writeIndex, validate, changes: p => changes(p),
+  const actions = { init, scan, index: writeIndex, validate: p => validate(p), changes: p => changes(p),
     search: p => search(p, args.join(' '), Number(values.limit)) }
   if (!Object.hasOwn(actions, command)) throw Error('Unknown command. See --help')
   if (args.length && command !== 'search') throw Error('Unexpected argument. See --help')

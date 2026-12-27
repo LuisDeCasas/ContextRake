@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "documents": [
+    {
+      "id": "payment-validation",
+      "file": "docs/context/business/payment-validation.md",
+      "kind": "business",
+      "title": "Payment validation",
+      "summary": "Determine whether the available balance covers a payment.",
+      "aliases": [
+        "insufficient funds",
+        "overdraft"
+      ],
+      "related": [],
+      "sources": [
+        {
+          "symbol": "canPay",
+          "path": "validator.js",
+          "sha256": "b9ab08554dfe80bb37ffd5c425f64c8023d277da1ca3cc69d8a7c1b266605de5"
+        }
+      ],
+      "events": [],
+      "headings": [
+        "Payment validation",
+        "Eligibility",
+        "Overdraft exception"
+      ],
+      "digest": "b1f98a66fb8ca64d2c430a9b8d14e383a27c2934c3ba32c6fffcecac51263506"
+    }
+  ]
+}
