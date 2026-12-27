@@ -16,17 +16,17 @@ contextrake skills validate
 
 Ask a CLI-capable assistant to “Use contextrake-generate with payment-rule@1.0.0 for the payment validator. Read the skill with skills show, cite the function and tests, and run index and validate.” For an assistant without CLI access, provide the reviewed definition and template, then run the checks locally.
 
-To try this by hand in the [payment demo](README.md#try-the-example-without-a-model), run the following from the toolkit checkout before modifying validator.js.
+To try this by hand in the [payment demo](README.md#try-the-example-without-a-model), run the following in the same shell before modifying validator.js.
 
 ```sh
-node bin/contextrake.mjs skills add example:payment-rule --root "$demo"
+contextrake skills add example:payment-rule --root "$demo"
 ```
 
 Add `"skill": "payment-rule@1.0.0",` immediately after the opening brace in the JSON block of `$demo/docs/context/business/payment-validation.md`. Its existing headings and source already satisfy the rules. Run
 
 ```sh
-node bin/contextrake.mjs index --root "$demo"
-node bin/contextrake.mjs validate --root "$demo"
+contextrake index --root "$demo"
+contextrake validate --root "$demo"
 ```
 
 Rename the Eligibility heading and repeat index to see the error. Restore it before continuing. Another example, [api-field](examples/skills/api-field.json), captures response mappings and missing values.

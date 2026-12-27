@@ -6,15 +6,19 @@ import { createHash } from 'node:crypto'
 export const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 export const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
 export const git = (root, ...args) => execFileSync('git', args, {
-  cwd: root, encoding: 'utf8', maxBuffer: 128 * 1024 * 1024
+  cwd: root, stdio: 'pipe', encoding: 'utf8', maxBuffer: 128 * 1024 * 1024
 })
+
+export function validPath(relative) {
+  return typeof relative === 'string' && !relative.split('/').some(part =>
+    !part || part === '.' || part === '..' || /[\\:\x00-\x1f]/.test(part) || /^\.git$/i.test(part))
+}
 
 // Check each ancestor before reading or creating a file, including init targets.
 export function local(root, relative) {
+  if (!validPath(relative)) throw Error('Unsafe repository path: ' + relative)
   let file = root
   for (const part of relative.split('/')) {
-    if (!part || part === '.' || part === '..' || /[\\:\x00-\x1f]/.test(part) || /^\.git$/i.test(part))
-      throw Error('Unsafe repository path: ' + relative)
     file = path.join(file, part)
     if (fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink())
       throw Error('Symlink not allowed: ' + relative)
@@ -24,22 +28,36 @@ export function local(root, relative) {
 
 export function project(dir) {
   const root = fs.realpathSync(dir)
-  if (fs.realpathSync(git(root, 'rev-parse', '--show-toplevel').trim()) !== root)
-    throw Error('Use the Git repository root')
+  let top
+  try {
+    top = fs.realpathSync(git(root, 'rev-parse', '--show-toplevel').trim())
+  } catch {
+    throw Error('Install Git 2.31+ and run from a Git repository or run git init first')
+  }
+  if (top !== root) throw Error('Use the Git repository root')
   const file = local(root, 'contextrake.config.json')
-  const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {}
+  try {
+    const raw = fs.existsSync(file) ? fs.readFileSync(file) : undefined
+    const config = raw ? JSON.parse(raw) : {}
+    if (!config || typeof config !== 'object' || Array.isArray(config)) throw Error('Expected a JSON object')
+    return configure(root, config, raw !== undefined)
+  } catch (error) {
+    const detail = error instanceof SyntaxError ? 'Invalid JSON' : error.message
+    throw Error('Fix or restore contextrake.config.json. ' + detail)
+  }
+}
+
+function configure(root, config, hasConfig) {
   const { service = path.basename(root).replace(/[^\w.-]+/g, '-'), output = 'docs/context', include = ['.'],
     exclude = [], maxBytes = 1048576 } = config
   if (typeof service !== 'string' || !/^[\w.-]+$/.test(service) ||
       !Number.isSafeInteger(maxBytes) || maxBytes < 1 || !Array.isArray(include) ||
       !Array.isArray(exclude) || !include.length) throw Error('Invalid ContextRake configuration. Set a simple service ID.')
+  if (![output, ...include, ...exclude].every(p => typeof p === 'string'))
+    throw Error('Set repository paths to strings')
   for (const p of include) if (p !== '.') local(root, p)
-  for (const p of exclude) {
-    if (typeof p !== 'string' || (p !== '.' && p.split('/').some(part =>
-      !part || part === '.' || part === '..' || /[\\:\x00-\x1f]/.test(part) || /^\.git$/i.test(part))))
-      throw Error('Unsafe repository path: ' + p)
-  }
-  return { root, service, output, dir: local(root, output), include, exclude, maxBytes }
+  for (const p of exclude) if (p !== '.' && !validPath(p)) throw Error('Unsafe repository path: ' + p)
+  return { root, hasConfig, service, output, dir: local(root, output), include, exclude, maxBytes }
 }
 
 const ignored = /(^|\/)(node_modules|vendor|build|dist|target|coverage|\.next|\.venv|__pycache__|\.github\/(agents|skills))\//i

@@ -2,8 +2,7 @@ import fs from 'node:fs'
 import { build, indexFile, serialize } from './index.mjs'
 import { changes } from './changes.mjs'
 
-export function validate(p) {
-  const index = build(p)
+export function validate(p, index = build(p)) {
   const errors = []
   if (!index.documents.length) errors.push('No context documents')
   if (!fs.existsSync(indexFile(p)) || fs.readFileSync(indexFile(p), 'utf8') !== serialize(index))

@@ -14,14 +14,14 @@ The recommended sequence is to validate each checkout, combine from the hub, fin
 
 ## Try a value trace in five minutes
 
-From the toolkit checkout with Node 22+ and Git, run the following. 
+With the global npm install, Node 22+ and Git 2.31+, run the following in a POSIX shell.
 
 ```sh
 demo=$(mktemp -d)
-node bin/contextrake.mjs combine examples/balance.json > "$demo/context.json"
-node bin/contextrake.mjs find "$demo/context.json" "available balance" --limit 3
-node bin/contextrake.mjs trace "$demo/context.json" web/balance --env prod
-node bin/contextrake.mjs export "$demo/context.json" > "$demo/context.txt"
+contextrake combine "$(npm root -g)/contextrake/examples/balance.json" > "$demo/context.json"
+contextrake find "$demo/context.json" "available balance" --limit 3
+contextrake trace "$demo/context.json" web/balance --env prod
+contextrake export "$demo/context.json" > "$demo/context.txt"
 ```
 
 The account tile shows dollars converted from API cents. Follow the evidence upstream.
@@ -111,6 +111,12 @@ contextrake trace "$stage/context.json" web/balance --env prod
 ```
 
 Missing repositories, duplicate services, invalid evidence hashes or dangling links fail the build. Dirty repositories are flagged and block export. Review the results before promoting the pair to a restricted artifact store. Record the hub commit alongside them. Check the snapshot build time and repository revisions when answering questions. A previously built snapshot cannot detect subsequent changes. A separate build for each permission group is essential because neither file applies source repository permissions. Review even filenames, aliases and summaries for disclosure.
+
+## What readers receive
+
+The snapshot contains a build timestamp, service names, Git revisions and dirty flags. Each local topic exposes its qualified ID, file, kind, title, summary, aliases, related IDs, headings, digest and optional skill pin and digest. Sources include only path, SHA-256 and optional symbol. Events include only topic, environment and role. Other nested fields are discarded. Readers also see event groups, external IDs, titles, summaries, owners, references and review dates, and each link's endpoints, relation, environment and evidence. Search returns matching records with a rank.
+
+Commit topics, the index, referenced sources and any `contextrake.config.json` with consistent checkout bytes before combining. If the configuration exists on only one side or differs from the recorded commit, export is blocked even when Git status is clean. Repositories without a configuration use the checkout directory name as the default service ID. Commit an explicit service ID to keep it stable across machines. Ignored or untracked topics and indexes block clean export. Private skill definitions can be provisioned separately in an ignored registry. Rebuild older snapshots before distributing them. A saved file is not authenticated, so accept it only from a trusted builder.
 
 ## Give an assistant the right input
 

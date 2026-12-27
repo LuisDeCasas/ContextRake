@@ -66,7 +66,7 @@ test('scan ignores secrets, generated docs, binaries and links', t => {
   fs.symlinkSync('validator.js', file('link'))
   git(p.root, 'add', '-f', '.')
   assert.deepEqual(scan(p).map(s => s.path), ['validator.js'])
-  fs.symlinkSync('docs', file('.github'))
+  fs.symlinkSync('docs', file('.github'), 'dir')
   assert.match(run(['init'], 1).error, /Symlink/)
 })
 
@@ -77,4 +77,84 @@ test('install one skill without touching the index or previous skills', t => {
   assert.equal(run(['init', '--skill', 'generate']).files.length, 2)
   assert.deepEqual(fs.readFileSync(indexFile(p)), before)
   run(['init', '--skill', 'unknown'], 1)
+})
+
+test('unrelated and damaged indexes are preserved even without topics', t => {
+  const { p, topic, run } = fixture(t)
+  fs.unlinkSync(topic)
+  for (const contents of ['{}', '{', '{"version":1,"documents":[]}', '{"version":1,"documents":[{}]}']) {
+    fs.writeFileSync(indexFile(p), contents)
+    assert.match(run(['index'], 1).error, /Back it up/)
+    assert.equal(fs.readFileSync(indexFile(p), 'utf8'), contents)
+  }
+})
+
+test('failed replacement preserves the original and cleans up staging', t => {
+  const { p, topic } = fixture(t)
+  const before = fs.readFileSync(indexFile(p))
+  fs.unlinkSync(topic)
+  const rename = t.mock.method(fs, 'renameSync', () => { throw Error('interrupted') })
+  assert.throws(() => writeIndex(p), /interrupted/)
+  rename.mock.restore()
+  assert.deepEqual(fs.readFileSync(indexFile(p)), before)
+  assert.deepEqual(fs.readdirSync(p.dir).sort(), ['business', 'index.json'])
+  assert.equal(writeIndex(p).documents, 0)
+  assert.equal(writeIndex(p).documents, 0)
+})
+
+test('CLI emits one actionable JSON error per failure', async t => {
+  const { spawnSync } = await import('node:child_process')
+  const { fileURLToPath } = await import('node:url')
+  const { p, file } = fixture(t)
+  const cli = fileURLToPath(new URL('../bin/contextrake.mjs', import.meta.url))
+  function fails(args, pattern) {
+    const r = spawnSync(process.execPath, [cli, ...args], { cwd: p.root, encoding: 'utf8' })
+    assert.equal(r.status, 1)
+    assert.equal(r.stdout, '')
+    assert.match(JSON.parse(r.stderr).error, pattern)
+  }
+  fails(['index', '--env', 'prod'], /requires trace/)
+  fs.writeFileSync(file('contextrake.config.json'), '{"include":[42]}')
+  fails(['scan'], /strings/)
+  fs.unlinkSync(file('contextrake.config.json'))
+  fs.renameSync(file('docs'), file('old-docs'))
+  const { init } = await import('../scripts/init.mjs')
+  init(p, {})
+  fails(['index'], /Create a Markdown topic/)
+  fs.renameSync(file('.git'), file('old-git'))
+  fails(['scan'], /git init/)
+})
+
+test('changes warns on topic drift while still reporting stale sources', t => {
+  const { file, topic, run } = fixture(t)
+  fs.appendFileSync(file('validator.js'), '// changed')
+  const bytes = fs.readFileSync(topic, 'utf8')
+  fs.appendFileSync(topic, '\nEdit')
+  const result = run(['changes'])
+  assert.match(result.warning, /Topics changed/)
+  assert.equal(result.affected[0].reason, 'modified')
+  fs.unlinkSync(topic)
+  assert.match(run(['changes']).warning, /Topics changed/)
+  fs.writeFileSync(topic, bytes)
+  fs.writeFileSync(topic + '.md', bytes.replace('payment-validation', 'second'))
+  assert.match(run(['changes']).warning, /Topics changed/)
+})
+
+test('malformed local files produce recovery guidance and remain untouched', t => {
+  const { file, run, p } = fixture(t)
+  const config = file('contextrake.config.json')
+  const index = indexFile(p)
+  for (const text of ['{"version":1,"documents":[{}]}', '{', 'null']) {
+    fs.writeFileSync(index, text)
+    for (const args of [['search', 'payment'], ['changes'], ['index']]) {
+      assert.match(run(args, 1).error, /index\.json.*Back it up.*contextrake index/)
+      assert.equal(fs.readFileSync(index, 'utf8'), text)
+    }
+  }
+  for (const text of ['null', '[]', '"string"', '{']) {
+    fs.writeFileSync(config, text)
+    assert.match(run(['init'], 1).error, /Fix or restore contextrake\.config\.json/)
+    assert.equal(fs.readFileSync(config, 'utf8'), text)
+    assert.ok(!fs.existsSync(file('.github')))
+  }
 })

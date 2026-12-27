@@ -1,7 +1,17 @@
 import { scan } from './scan.mjs'
-import { loadIndex } from './index.mjs'
+import { build, loadIndex, serialize } from './index.mjs'
 
-export function changes(p, index = loadIndex(p)) {
+export function changes(p, index) {
+  const report = {}
+  if (!index) {
+    index = loadIndex(p)
+    try {
+      if (serialize(build(p)) !== serialize(index))
+        report.warning = 'Topics changed. Review Markdown and run contextrake index.'
+    } catch (error) {
+      report.warning = 'Check context topics before reindexing. ' + error.message
+    }
+  }
   const current = new Map(scan(p).map(s => [s.path, s.sha256]))
   const known = new Set()
   const affected = []
@@ -13,5 +23,5 @@ export function changes(p, index = loadIndex(p)) {
           reason: current.has(source.path) ? 'modified' : 'missing or excluded' })
     }
   }
-  return { affected, uncovered: [...current.keys()].filter(file => !known.has(file)) }
+  return { ...report, affected, uncovered: [...current.keys()].filter(file => !known.has(file)) }
 }

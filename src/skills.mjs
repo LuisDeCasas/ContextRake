@@ -28,11 +28,14 @@ function parse(bytes) {
 const key = d => d.name + '@' + d.version
 const digest = d => hash(JSON.stringify(d, allowed))
 
-export function readSkill(p, ref) {
-  if (typeof ref !== 'string') throw Error('Expected skill name@version')
+export function validPin(ref) {
+  if (typeof ref !== 'string') return false
   const [name, version, ...extra] = ref.split('@')
-  if (!namePattern.test(name) || !versionPattern.test(version) || extra.length)
-    throw Error('Expected exact skill name@version')
+  return namePattern.test(name) && versionPattern.test(version) && !extra.length
+}
+
+export function readSkill(p, ref) {
+  if (!validPin(ref)) throw Error('Expected exact skill name@version')
   const file = local(p.root, registry + '/' + ref + '.json')
   if (!fs.existsSync(file)) throw Error('Missing skill ' + ref)
   const skill = parse(fs.readFileSync(file))

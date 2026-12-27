@@ -46,3 +46,10 @@ test('a shorter or mismatched fence cannot expose a fake heading', t => {
   fs.writeFileSync(topic, metadata + '~~~~sh\n~~~\n```\n# cleanup\n~~~~~\n')
   assert.throws(() => writeIndex(p), /Missing Markdown heading/)
 })
+
+test('alias alone cites the summary', t => {
+  const { edit, p } = fixture(t)
+  edit('insufficient funds', 'liquidity')
+  writeIndex(p)
+  assert.equal(search(p, 'liquidity')[0].excerpt, loadIndex(p).documents[0].summary)
+})

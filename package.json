@@ -14,6 +14,7 @@
   "files": [
     "MULTI-REPO.md", "SKILLS.md", "CHANGELOG.md",
     "examples/balance.json", "examples/skills/api-field.json", "examples/skills/payment-rule.json",
+    "examples/payment/validator.js", "examples/payment/docs/context/business/payment-validation.md",
     "bin/contextrake.mjs",
     "src/catalog.mjs", "src/changes.mjs", "src/document.mjs", "src/index.mjs", "src/relationships.mjs", "src/scan.mjs", "src/search.mjs", "src/shared.mjs", "src/skills.mjs", "src/validate.mjs",
     "scripts/init.mjs", "templates/context.md", "templates/context-check.yml",
