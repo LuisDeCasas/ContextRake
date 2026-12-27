@@ -6,6 +6,21 @@ Trace a UI field back to its source, find business rules and see which documenta
 - [Multi-repository guide](MULTI-REPO.md) covers a shared catalog, field-level traces, infrastructure records and AI retrieval.
 - [Release notes](CHANGELOG.md) describe the first public release candidate.
 
+## Mission
+
+Turn source code into a living, version-controlled knowledge base that people and AI assistants can understand, verify and reuse.
+
+## Goals
+
+1. **Extract business knowledge from code.** Capture business rules, exceptions, technical specifications and architectural decisions alongside the code that implements them.
+2. **Make codebases easier for AI assistants to understand.** Organize knowledge into searchable Markdown topics with summaries, aliases and links to related topics.
+3. **Reduce AI hallucinations.** Ground answers in reviewed documentation and give readers source references to check each claim.
+4. **Reduce token usage.** Retrieve the topics relevant to a question so assistants can avoid repeatedly reading the entire codebase.
+5. **Keep documentation current.** Flag topics for review when their source files change or disappear.
+6. **Trace dependencies across repositories.** Follow data flows and service relationships to assess how a change could affect other applications.
+7. **Preserve institutional knowledge.** Give teams a shared record they can review, update and pass on to new contributors.
+8. **Keep infrastructure requirements minimal.** Use Git, Markdown and a local index so teams can search their knowledge without a vector database or external service.
+
 ## Quick start
 
 Before the first npm publication, run these commands from a checkout of this project.
