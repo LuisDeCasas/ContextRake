@@ -1,69 +1,71 @@
-# Publishing ContextRake 0.1.0
+# Releasing ContextRake
 
-Use this page for the final release from a clean checkout. The commands below assume a POSIX shell, Node 22+ and [Git 2.31+](https://raw.githubusercontent.com/git/git/master/Documentation/RelNotes/2.31.0.adoc).
+Use a clean checkout of the approved commit on `main`. Run the commands from the repository root in one POSIX shell with Node.js 22+, npm and Git 2.31+. Stop if a check fails.
 
-## Verify the candidate
+## 1. Review the release
 
-- [ ] Resolve the release blockers, approve the public contents and commit the final README, dated changelog and package metadata. Confirm the reviewed commit is on updated `main` and its Node 22 and 24 CI jobs passed.
-- [ ] Record the commit and tool versions. Confirm `git status --short` is empty and the package is `contextrake@0.1.0` with public access on `https://registry.npmjs.org/`.
+- Confirm [CI](.github/workflows/test.yml) passed on Linux and Windows with Node 22 and 24.
+- Check that [package.json](package.json), the [README](README.md) install commands and the dated [changelog](CHANGELOG.md) agree on the version.
+- Check the public documentation, issue tracker and [private reporting form](https://github.com/LuisDeCasas/ContextRake/security/advisories/new).
 
 ```sh
-git rev-parse HEAD
+commit=$(git rev-parse HEAD)
+version=$(node -p "require('./package.json').version")
+registry=https://registry.npmjs.org/
+echo "Releasing contextrake@$version from $commit"
 git status --short
-node --version
-npm --version
-git --version
-npm pkg get name version publishConfig bin
 ```
 
-- [ ] Run each check below. Stop on failure. The offline publish rehearsal must run the lifecycle scripts and print the installed CLI verification and a dry-run notice.
+Git status must be empty. If the commit changes, restart the review.
+
+## 2. Test and inspect the package
 
 ```sh
-RAKE_SCALE=1 npm test
-npm run test:package
-npm pack --dry-run
+RAKE_SCALE=1 npm publish --dry-run --offline --foreground-scripts
 stage=$(mktemp -d)
 npm pack --json --pack-destination "$stage" > "$stage/pack.json"
-cat "$stage/pack.json"
-tar -tzf "$stage/contextrake-0.1.0.tgz"
-npm publish --dry-run --offline --foreground-scripts
+tar -tvzf "$stage/contextrake-$version.tgz"
+node -p "require(process.argv[1])[0].integrity" "$stage/pack.json"
 ```
 
-- [ ] Review the contents of every packed file, including examples, templates and hidden directories. Check for credentials, private context, internal paths and private skill definitions. Confirm the CLI is executable and the preview shows the intended registry, version, public access and `latest`. Save the `integrity` value from `pack.json`.
+The rehearsal runs the full test suite and installs the packed CLI through `prepublishOnly`. Confirm the output includes `Verified contextrake-` and a dry-run notice for public access with the `latest` tag.
 
-## Distribution decisions
+Review the archive against the package file list. Check that the CLI is executable and that examples, templates and assistant files contain no credentials or private material. Save the integrity value with the commit ID.
 
-- Confirm public documentation, support and private vulnerability reporting channels before release. Verify that the [Report a vulnerability](https://github.com/LuisDeCasas/ContextRake/security/advisories/new) form is available for sensitive reports. Do not include private repositories or credentials in public issues.
-- For a later release, evaluate [trusted publishing](https://docs.npmjs.com/trusted-publishers/) with a reviewed GitHub Actions workflow and protected release environment. Keep the first release manual until the publisher and workflow are configured and tested.
+## 3. Publish after owner approval
 
-## Confirm identity and publish
-
-- [ ] For a manual release, sign in to the intended [npm publisher account with two-factor authentication](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/). Confirm the username and recheck the name immediately before publishing.
+Sign in with the intended npm account using two-factor authentication. Check ownership and version availability immediately before publishing.
 
 ```sh
-npm whoami --registry=https://registry.npmjs.org/
-npm view contextrake versions maintainers --json --registry=https://registry.npmjs.org/
+npm whoami --registry="$registry"
+npm view contextrake versions maintainers --json --registry="$registry"
 ```
 
-- [ ] Expect a registry 404 for a new name. A lookup cannot reserve it. Stop for an unexpected owner, an existing version, authentication problems or a network error. Reconfirm the commit and clean working tree. Repeat verification after any edits.
-- [ ] **Only after approval**, run `npm publish --access public --tag latest --registry=https://registry.npmjs.org/` from that checkout. Leave lifecycle scripts enabled.
+A 404 is expected only for the first publication. Stop on an unexpected owner, an existing version, or an authentication or network error.
 
-## Verify the public release
-
-- [ ] Confirm the version, `latest` tag, executable and tarball integrity. Match `dist.integrity` to the recorded value and inspect the npm package page and documentation links.
+**The next command publishes publicly.** Confirm approval, a clean working tree and the same reviewed commit before running it.
 
 ```sh
-npm view contextrake@0.1.0 version dist-tags bin dist.integrity --json --registry=https://registry.npmjs.org/
+npm publish --access public --tag latest --registry="$registry"
 ```
 
-- [ ] Install the registry version in a new temporary Git repository. Check `--version` prints `0.1.0`, preview initialization and complete the published README example through validation and search.
+## 4. Verify and tag
 
 ```sh
+npm view "contextrake@$version" version dist-tags bin dist.integrity --json --registry="$registry"
 demo=$(mktemp -d)
 git -C "$demo" init -q
-npm install --prefix "$demo" --save-dev --ignore-scripts --registry=https://registry.npmjs.org/ contextrake@0.1.0
-"$demo/node_modules/.bin/contextrake" --version
-"$demo/node_modules/.bin/contextrake" init --root "$demo" --dry-run
+npm install --prefix "$demo" --ignore-scripts --registry="$registry" "contextrake@$version"
+cli="$demo/node_modules/.bin/contextrake"
+"$cli" --version
+"$cli" init --root "$demo" --dry-run
+cp -R "$demo/node_modules/contextrake/examples/payment/." "$demo/"
+git -C "$demo" add validator.js docs
+"$cli" index --root "$demo"
+"$cli" validate --root "$demo"
+"$cli" search "insufficient funds" --root "$demo"
 ```
 
-- [ ] Tag the verified commit `v0.1.0`, push that tag and publish release notes. If a defect appears, assess the impact, deprecate a broken version when appropriate and issue a patch. [npm never reuses a published name and version](https://docs.npmjs.com/cli/v11/commands/npm-publish/).
+Confirm the CLI version and `latest` match the release, the registry integrity matches the saved value, validation passes and search cites **Overdraft exception**.
+
+Tag the reviewed commit as `v$version`, push the tag and publish the release notes. If a correction is needed, issue a new patch version.
