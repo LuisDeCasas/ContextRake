@@ -158,3 +158,10 @@ test('malformed local files produce recovery guidance and remain untouched', t =
     assert.ok(!fs.existsSync(file('.github')))
   }
 })
+
+test('scan accepts a Git root with spaces but rejects subdirectories and Git metadata', t => {
+  const { file, run, p } = fixture(t)
+  assert.equal(run(['scan', '--root', p.root])[0].path, 'validator.js')
+  for (const dir of ['docs', '.git'])
+    assert.match(run(['scan', '--root', file(dir)], 1).error, /Git repository root/)
+})

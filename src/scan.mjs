@@ -28,13 +28,14 @@ export function local(root, relative) {
 
 export function project(dir) {
   const root = fs.realpathSync(dir)
-  let top
+  // Git and Windows can spell the same directory differently (short names, casing).
+  let atRoot
   try {
-    top = fs.realpathSync(git(root, 'rev-parse', '--show-toplevel').trim())
+    atRoot = git(root, 'rev-parse', '--is-inside-work-tree', '--show-prefix').trim() === 'true'
   } catch {
     throw Error('Install Git 2.31+ and run from a Git repository or run git init first')
   }
-  if (top !== root) throw Error('Use the Git repository root')
+  if (!atRoot) throw Error('Use the Git repository root')
   const file = local(root, 'contextrake.config.json')
   try {
     const raw = fs.existsSync(file) ? fs.readFileSync(file) : undefined
