@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-27)
+
+- [Changes since 0.1.0](https://github.com/LuisDeCasas/ContextRake/compare/v0.1.0...v0.1.1)
+
 ## 0.1.0 (2026-12-27)
 
 Initial release of ContextRake for Node.js 22+ and Git 2.31+.

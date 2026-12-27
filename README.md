@@ -9,11 +9,11 @@ ContextRake is a local CLI for documenting business rules and tracing them back 
 You need **Node.js 22+**, **Git 2.31+** and npm. ContextRake has no runtime package dependencies. You can write and search topics without an AI assistant.
 
 ```sh
-npm install -g contextrake@0.1.0
+npm install -g contextrake@0.1.1
 contextrake --version
 ```
 
-To preview setup without a global install, run `npx --yes contextrake@0.1.0 init --dry-run` at the root of a Git repository.
+To preview setup without a global install, run `npx --yes contextrake@0.1.1 init --dry-run` at the root of a Git repository.
 
 ## Try the example without a model
 
@@ -83,7 +83,7 @@ For a selective install, use `contextrake init --skill search` or another short 
 For an npm project with GitHub Actions, install the CLI in the project and generate the optional validation workflow.
 
 ```sh
-npm install --save-dev --save-exact contextrake@0.1.0
+npm install --save-dev --save-exact contextrake@0.1.1
 npx contextrake init --workflow
 ```
 
@@ -153,7 +153,7 @@ ContextRake helps teams preserve business rules, exceptions and architecture dec
 
 ## Contributing and maintenance
 
-From a toolkit checkout, run `npm test` and `npm run test:package`. To try the local build, run `npm pack` followed by `npm install -g ./contextrake-0.1.0.tgz` and follow the payment example.
+From a toolkit checkout, run `npm test` and `npm run test:package`. To try the local build, run `npm pack` followed by `npm install -g ./contextrake-0.1.1.tgz` and follow the payment example.
 
 After upgrading, use `contextrake init --dry-run` to identify customized skills and merge changes manually. To uninstall, remove the skills, profiles and workflow you added, then run `npm uninstall -g contextrake` for a global installation. Your Markdown remains usable on its own.
 

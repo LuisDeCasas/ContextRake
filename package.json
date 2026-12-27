@@ -1,6 +1,6 @@
 {
   "name": "contextrake",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Build, validate and search Git-native codebase context across repositories with versioned custom skills",
   "repository": { "type": "git", "url": "git+https://github.com/LuisDeCasas/ContextRake.git" },
   "homepage": "https://github.com/LuisDeCasas/ContextRake#readme",
