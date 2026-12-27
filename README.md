@@ -144,6 +144,6 @@ From the toolkit checkout, run `npm test`, `npm run test:package` and `npm pack`
 
 Run `npm test` and `npm run test:package` before distributing a change. To upgrade installed skills, compare the existing copies against the new package and merge intentional customizations manually. To remove ContextRake, remove only the installed skills, optional agents and workflow you added, then uninstall the CLI with `npm uninstall -g contextrake` for a global install. Keep the Markdown as ordinary documentation if desired.
 
-For questions and bug reports, use [GitHub Issues](https://github.com/LuisDeCasas/ContextRake/issues). Keep private code and sensitive details out of public reports. If you need to report a vulnerability, request a private contact from the maintainer before sharing details.
+For questions and bug reports, use [GitHub Issues](https://github.com/LuisDeCasas/ContextRake/issues). Keep private code and sensitive details out of public reports. [Report a vulnerability](https://github.com/LuisDeCasas/ContextRake/security/advisories/new) privately through GitHub Security Advisories.
 
 Licensed under [Apache 2.0](LICENSE).

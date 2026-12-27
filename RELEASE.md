@@ -33,7 +33,7 @@ npm publish --dry-run --offline --foreground-scripts
 
 ## Distribution decisions
 
-- Confirm public documentation, support and private vulnerability reporting channels before release. Use a private maintainer contact for sensitive reports. Do not include private repositories or credentials in public issues.
+- Confirm public documentation, support and private vulnerability reporting channels before release. Verify that the [Report a vulnerability](https://github.com/LuisDeCasas/ContextRake/security/advisories/new) form is available for sensitive reports. Do not include private repositories or credentials in public issues.
 - For a later release, evaluate [trusted publishing](https://docs.npmjs.com/trusted-publishers/) with a reviewed GitHub Actions workflow and protected release environment. Keep the first release manual until the publisher and workflow are configured and tested.
 
 ## Confirm identity and publish
