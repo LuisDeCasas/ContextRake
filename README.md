@@ -4,7 +4,7 @@ Trace a UI field back to its source, find business rules and see which documenta
 
 ## Install
 
-After 0.1.0 is published, install the pinned CLI globally with npm.
+Install the pinned CLI globally with npm.
 
 ```sh
 npm install -g contextrake@0.1.0
@@ -38,7 +38,7 @@ The payment rule now needs review. Rebuilding the index alone leaves its evidenc
 
 - [Custom skills](SKILLS.md) let you pin rules for a specific stack or workflow without migrating older topics.
 - [Multi-repository guide](MULTI-REPO.md) covers a shared catalog, field-level traces, infrastructure records and AI retrieval.
-- [Release notes](CHANGELOG.md) describe the first public release candidate.
+- [Release notes](CHANGELOG.md) describe the changes in each version.
 
 ## Mission
 
